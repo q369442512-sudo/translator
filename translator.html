@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>旅行翻译</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #0f0f13;
+    --surface: #1a1a22;
+    --surface2: #22222e;
+    --border: #2e2e3e;
+    --accent: #6c63ff;
+    --accent2: #ff6584;
+    --text: #e8e8f0;
+    --text2: #8888aa;
+    --text3: #555570;
+    --green: #4ecdc4;
+    --radius: 16px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 40px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  header {
+    width: 100%;
+    padding: 20px 24px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo { font-size: 18px; font-weight: 600; }
+  .logo span { color: var(--accent); }
+
+  .status-pill {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    color: var(--text3);
+    background: var(--surface);
+  }
+  .status-pill.ready { border-color: var(--green); color: var(--green); }
+  .status-pill.thinking { border-color: var(--accent); color: var(--accent); animation: pulse 1s infinite; }
+  .status-pill.recording { border-color: var(--accent2); color: var(--accent2); animation: pulse 0.6s infinite; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  .main { width: 100%; max-width: 480px; padding: 0 14px; }
+
+  .card {
+    margin-top: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+
+  .card label {
+    font-size: 11px;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .row { display: flex; gap: 8px; align-items: center; }
+
+  input[type=password], input[type=text] {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: monospace;
+    outline: none;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  input:focus { border-color: var(--accent); }
+
+  select {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 10px;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    text-align: center;
+  }
+
+  .arrow { color: var(--text3); font-size: 16px; flex-shrink: 0; }
+
+  .btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  /* Chat */
+  .chat {
+    margin-top: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    height: 300px;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .empty-hint {
+    margin: auto;
+    text-align: center;
+    color: var(--text3);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  .bubble { max-width: 88%; animation: fadeUp 0.2s ease; }
+  .bubble.me { align-self: flex-end; }
+  .bubble.them { align-self: flex-start; }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+  .b-lang {
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 0 4px;
+    margin-bottom: 3px;
+  }
+  .bubble.me .b-lang { text-align: right; }
+
+  .b-original {
+    font-size: 15px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    line-height: 1.5;
+  }
+  .bubble.me .b-original { background: var(--accent); color: white; border-bottom-right-radius: 4px; }
+  .bubble.them .b-original { background: var(--surface2); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+
+  .b-translated { font-size: 13px; color: var(--text2); padding: 5px 14px; line-height: 1.5; }
+
+  .b-speak {
+    display: inline-block;
+    margin: 2px 10px 6px;
+    font-size: 11px;
+    color: var(--text3);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 8px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  /* Big mic buttons */
+  .mic-area {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .mic-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mic-card:active { opacity: 0.8; transform: scale(0.97); }
+
+  .mic-card.on-me {
+    border-color: var(--accent);
+    background: rgba(108,99,255,0.12);
+  }
+  .mic-card.on-them {
+    border-color: var(--accent2);
+    background: rgba(255,101,132,0.12);
+  }
+
+  .mic-icon { font-size: 32px; line-height: 1; }
+  .mic-label { font-size: 13px; font-weight: 500; color: var(--text2); }
+  .mic-sub { font-size: 11px; color: var(--text3); }
+
+  .mic-card.on-me .mic-label { color: var(--accent); }
+  .mic-card.on-them .mic-label { color: var(--accent2); }
+
+  /* Live text */
+  .live-text {
+    margin-top: 10px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--text2);
+    min-height: 38px;
+    display: none;
+  }
+  .live-text.show { display: block; }
+
+  /* Clear btn */
+  .clear-btn {
+    margin-top: 10px;
+    width: 100%;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text3);
+    font-size: 13px;
+    padding: 10px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 18px;
+    border-radius: 20px;
+    font-size: 13px;
+    opacity: 0;
+    transition: all 0.25s;
+    pointer-events: none;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">旅行<span>译</span></div>
+  <div class="status-pill" id="statusPill">未就绪</div>
+</header>
+
+<div class="main">
+
+  <div class="card">
+    <label>Claude API Key</label>
+    <div class="row">
+      <input type="password" id="apiKey" placeholder="sk-ant-api03-..." autocomplete="off" />
+      <button class="btn" onclick="saveKey()">保存</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>对方使用的语言</label>
+    <select id="theirLang">
+      <option value="en">🇺🇸 英语</option>
+      <option value="ja">🇯🇵 日语</option>
+      <option value="ko">🇰🇷 韩语</option>
+      <option value="fr">🇫🇷 法语</option>
+      <option value="es">🇪🇸 西班牙语</option>
+    </select>
+  </div>
+
+  <div class="chat" id="chat">
+    <div class="empty-hint" id="emptyHint">
+      🌍 点击下方按钮开始翻译<br>
+      我说话 → 翻译给对方<br>
+      对方说话 → 翻译给你
+    </div>
+  </div>
+
+  <div class="live-text" id="liveText">等待语音…</div>
+
+  <div class="mic-area">
+    <div class="mic-card" id="btnMe" onclick="toggleMic('me')">
+      <div class="mic-icon">🎙️</div>
+      <div class="mic-label" id="labelMe">我说话</div>
+      <div class="mic-sub">中文 → 外语</div>
+    </div>
+    <div class="mic-card" id="btnThem" onclick="toggleMic('them')">
+      <div class="mic-icon">🎤</div>
+      <div class="mic-label" id="labelThem">对方说话</div>
+      <div class="mic-sub">外语 → 中文</div>
+    </div>
+  </div>
+
+  <button class="clear-btn" onclick="clearChat()">🗑️ 清空对话</button>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const LANG_NAME = { zh:'中文', en:'英语', ja:'日语', ko:'韩语', fr:'法语', es:'西班牙语' };
+const LANG_BCP  = { zh:'zh-CN', en:'en-US', ja:'ja-JP', ko:'ko-KR', fr:'fr-FR', es:'es-ES' };
+
+let apiKey = localStorage.getItem('travelKey') || '';
+let recog = null;
+let activeMode = null;
+
+if (apiKey) {
+  document.getElementById('apiKey').value = apiKey;
+  setStatus('ready');
+}
+
+function saveKey() {
+  const v = document.getElementById('apiKey').value.trim();
+  if (!v) { toast('请输入 API Key'); return; }
+  apiKey = v;
+  localStorage.setItem('travelKey', apiKey);
+  setStatus('ready');
+  toast('✅ 已保存');
+}
+
+function setStatus(s) {
+  const el = document.getElementById('statusPill');
+  el.className = 'status-pill ' + s;
+  el.textContent = s === 'ready' ? '就绪' : s === 'thinking' ? '翻译中…' : s === 'recording' ? '录音中' : '未就绪';
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function toggleMic(mode) {
+  if (activeMode === mode) { stopMic(); return; }
+  if (activeMode) stopMic();
+  startMic(mode);
+}
+
+function startMic(mode) {
+  if (!apiKey) { toast('⚠️ 请先填写并保存 API Key'); return; }
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('⚠️ 请用 Chrome 浏览器打开此页面'); return; }
+
+  const theirLang = document.getElementById('theirLang').value;
+  const listenLang = mode === 'me' ? 'zh' : theirLang;
+
+  recog = new SR();
+  recog.lang = LANG_BCP[listenLang];
+  recog.interimResults = true;
+  recog.continuous = false;
+  recog.maxAlternatives = 1;
+
+  activeMode = mode;
+
+  document.getElementById('btnMe').className = 'mic-card' + (mode === 'me' ? ' on-me' : '');
+  document.getElementById('btnThem').className = 'mic-card' + (mode === 'them' ? ' on-them' : '');
+  document.getElementById('labelMe').textContent = mode === 'me' ? '● 停止' : '我说话';
+  document.getElementById('labelThem').textContent = mode === 'them' ? '● 停止' : '对方说话';
+
+  const liveEl = document.getElementById('liveText');
+  liveEl.classList.add('show');
+  liveEl.textContent = mode === 'me' ? '请说中文…' : `请对方说${LANG_NAME[theirLang]}…`;
+  setStatus('recording');
+
+  let finalText = '';
+
+  recog.onresult = (e) => {
+    let interim = '';
+    finalText = '';
+    for (let i = 0; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    liveEl.textContent = finalText || interim || '识别中…';
+  };
+
+  recog.onend = () => {
+    const text = finalText.trim();
+    stopMic();
+    if (!text) { toast('未识别到语音，请重试'); return; }
+    const fromLang = mode === 'me' ? 'zh' : theirLang;
+    const toLang   = mode === 'me' ? theirLang : 'zh';
+    doTranslate(text, fromLang, toLang, mode);
+  };
+
+  recog.onerror = (e) => {
+    stopMic();
+    const msgs = { 'no-speech':'没有检测到声音', 'not-allowed':'请允许麦克风权限', 'network':'网络错误' };
+    if (e.error !== 'no-speech') toast('❌ ' + (msgs[e.error] || e.error));
+  };
+
+  recog.start();
+}
+
+function stopMic() {
+  if (recog) { try { recog.stop(); } catch(e){} recog = null; }
+  activeMode = null;
+  document.getElementById('btnMe').className = 'mic-card';
+  document.getElementById('btnThem').className = 'mic-card';
+  document.getElementById('labelMe').textContent = '我说话';
+  document.getElementById('labelThem').textContent = '对方说话';
+  document.getElementById('liveText').classList.remove('show');
+  setStatus('ready');
+}
+
+async function doTranslate(text, fromLang, toLang, mode) {
+  setStatus('thinking');
+
+  const chat = document.getElementById('chat');
+  document.getElementById('emptyHint')?.remove();
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble ' + (mode === 'me' ? 'me' : 'them');
+  bubble.innerHTML = `
+    <div class="b-lang">${LANG_NAME[fromLang]}</div>
+    <div class="b-original">${esc(text)}</div>
+    <div class="b-translated" id="bt-pending">翻译中…</div>
+  `;
+  chat.appendChild(bubble);
+  chat.scrollTop = chat.scrollHeight;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 500,
+        messages: [{
+          role: 'user',
+          content: `将以下${LANG_NAME[fromLang]}翻译成${LANG_NAME[toLang]}，只输出译文，不要任何解释：\n${text}`
+        }]
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const translated = data.content?.[0]?.text?.trim() || '翻译失败';
+    const pending = bubble.querySelector('#bt-pending');
+    pending.id = '';
+    pending.textContent = translated;
+
+    const speakBtn = document.createElement('div');
+    speakBtn.className = 'b-speak';
+    speakBtn.textContent = '🔊 朗读';
+    speakBtn.onclick = () => speak(translated, toLang);
+    bubble.appendChild(speakBtn);
+
+    chat.scrollTop = chat.scrollHeight;
+    setStatus('ready');
+    speak(translated, toLang);
+
+  } catch(e) {
+    bubble.querySelector('#bt-pending').textContent = '翻译出错：' + e.message;
+    setStatus('ready');
+    toast('❌ ' + e.message);
+  }
+}
+
+function speak(text, lang) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = LANG_BCP[lang];
+  u.rate = 0.92;
+  const voices = speechSynthesis.getVoices();
+  const v = voices.find(x => x.lang.startsWith(lang === 'zh' ? 'zh' : lang === 'en' ? 'en' : lang === 'ja' ? 'ja' : lang === 'ko' ? 'ko' : lang === 'fr' ? 'fr' : 'es'));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+function clearChat() {
+  speechSynthesis?.cancel();
+  const chat = document.getElementById('chat');
+  chat.innerHTML = '<div class="empty-hint" id="emptyHint">🌍 点击下方按钮开始翻译<br>我说话 → 翻译给对方<br>对方说话 → 翻译给你</div>';
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+speechSynthesis?.addEventListener('voiceschanged', () => {});
+</script>
+</body>
+</html>
